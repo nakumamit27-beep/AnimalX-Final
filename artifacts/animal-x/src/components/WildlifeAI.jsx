@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useLocation } from "wouter";
 import animals from "../data/animals";
 
-const APP_VERSION = "v2.5.0";
+const APP_VERSION = "v21.0";
 
 /* ─── Large Knowledge Base ─────────────────────────────────────────── */
 const KB = [

@@ -58,7 +58,17 @@ export default function NotificationBell() {
           return timeB - timeA;
         });
 
-        setNotifications(list);
+                  const validNotifications = list.filter((item) => {
+            if (item.type === "broadcast" || item.recipientId === "all") {
+              if (item.expiresAt) {
+                const expTime = item.expiresAt?.toMillis ? item.expiresAt.toMillis() : new Date(item.expiresAt).getTime();
+                if (Date.now() > expTime) return false;
+              }
+            }
+            return true;
+          });
+
+          setNotifications(validNotifications);
         const unread = list.filter((n) => !n.read && n.recipientId !== "all").length;
         setUnreadCount(unread);
       },
@@ -120,7 +130,21 @@ export default function NotificationBell() {
   return (
     <div ref={dropdownRef} style={{ position: "relative", display: "inline-block" }}>
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={async () => {
+  const nextOpen = !isOpen;
+  setIsOpen(nextOpen);
+  if (nextOpen && unreadCount > 0) {
+    setUnreadCount(0);
+    const unreadItems = notifications.filter((n) => !n.read && n.recipientId !== "all");
+    unreadItems.forEach((item) => {
+      try {
+        updateDoc(doc(db, "notifications", item.id), { read: true });
+      } catch (e) {
+        console.error(e);
+      }
+    });
+  }
+}}
         style={{
           background: "transparent",
           border: "none",
@@ -135,27 +159,19 @@ export default function NotificationBell() {
       >
         <span style={{ fontSize: "20px" }}>🔔</span>
         {unreadCount > 0 && (
-          <span
-            style={{
-              position: "absolute",
-              top: "2px",
-              right: "2px",
-              background: "#ef4444",
-              color: "#fff",
-              fontSize: "10px",
-              fontWeight: "bold",
-              borderRadius: "50%",
-              width: "16px",
-              height: "16px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              border: "1.5px solid #000",
-            }}
-          >
-            {unreadCount > 9 ? "9+" : unreadCount}
-          </span>
-        )}
+  <span
+    style={{
+      position: "absolute",
+      top: "4px",
+      right: "4px",
+      width: "8px",
+      height: "8px",
+      borderRadius: "50%",
+      background: "#ef4444",
+      border: "1.5px solid #000"
+    }}
+  />
+)}
       </button>
 
       {isOpen && (
@@ -219,25 +235,28 @@ export default function NotificationBell() {
                       onClick={(e) => handleProfileClick(e, item.senderId)}
                       style={{ position: "relative", flexShrink: 0, cursor: "pointer" }}
                     >
-                      <img
-                        src={
-                          item.senderAvatar && item.senderAvatar.startsWith("http")
-                            ? item.senderAvatar
-                            : `https://api.dicebear.com/7.x/avataaars/svg?seed=${item.senderId || item.senderName || "user"}`
-                        }
-                        onError={(e) => {
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${item.senderId || item.senderName || "user"}`;
-                        }}
-                        alt=""
-                        style={{
-                          width: "38px",
-                          height: "38px",
-                          borderRadius: "50%",
-                          objectFit: "cover",
-                          border: "1px solid rgba(255, 255, 255, 0.2)",
-                        }}
-                      />
+                    <img
+  src={
+    (item.senderName?.toLowerCase().includes("wildsphere") ||
+    item.senderId === "wildsphere_official")
+      ? "https://res.cloudinary.com/x1ekanir/image/upload/v1789614718/file_0000000067b08211bd8737e2f5062a0b_yjosjp.png"
+      : (item.senderAvatar && item.senderAvatar.startsWith("http")
+        ? item.senderAvatar
+        : "https://res.cloudinary.com/x1ekanir/image/upload/v1789614718/file_0000000067b08211bd8737e2f5062a0b_yjosjp.png")
+  }
+  onError={(e) => {
+    e.currentTarget.onerror = null;
+    e.currentTarget.src = "https://res.cloudinary.com/x1ekanir/image/upload/v1789614718/file_0000000067b08211bd8737e2f5062a0b_yjosjp.png";
+  }}
+  alt=""
+  style={{
+    width: "38px",
+    height: "38px",
+    borderRadius: "50%",
+    objectFit: "cover",
+    border: "1px solid rgba(255, 255, 255, 0.2)",
+  }}
+/>
                       <span
                         style={{
                           position: "absolute",

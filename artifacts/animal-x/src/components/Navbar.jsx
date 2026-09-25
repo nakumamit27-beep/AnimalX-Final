@@ -6,8 +6,7 @@ import NotificationBell from "./NotificationBell";
 import AdminDebugPanel from "./AdminDebugPanel";
 import AdminTestingPanel from "./AdminTestingPanel";
 import { db } from "../utils/firebase";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-
+import { collection, addDoc, serverTimestamp, Timestamp, doc, deleteDoc } from "firebase/firestore";
 const bottomItems = [
   { href: "/", label: "Home", icon: "🏠" },
   { href: "/animals", label: "Animals", icon: "🐾" },
@@ -61,16 +60,20 @@ export default function Navbar() {
       if (typeof sendBroadcast === "function") {
         await sendBroadcast(msg);
       }
+            const expireTimestamp = Timestamp.fromDate(new Date(Date.now() + 24 * 60 * 60 * 1000));
+
       await addDoc(collection(db, "notifications"), {
         recipientId: "all",
         senderId: user?.uid || "admin",
         senderName: user?.displayName || "WildSphere Official",
-        senderAvatar: user?.photoURL || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
+        senderAvatar:
+"https://res.cloudinary.com/x1ekanir/image/upload/v1789614718/file_0000000067b08211bd8737e2f5062a0b_yjosjp.png",
         type: "broadcast",
         text: msg,
         message: msg,
         read: false,
         createdAt: serverTimestamp(),
+        expiresAt: expireTimestamp,
       });
       if ("Notification" in window && Notification.permission === "granted") {
         new Notification("WildSphere Announcement", {
@@ -86,6 +89,16 @@ export default function Navbar() {
       alert("Broadcast sending failed");
     }
   }
+    async function handleDeleteBroadcast(broadcastId) {
+    if (!broadcastId) return;
+    try {
+      await deleteDoc(doc(db, "notifications", broadcastId));
+      dismissBroadcast(broadcastId);
+      alert("Broadcast deleted successfully!");
+    } catch (err) {
+      console.error("Delete failed:", err);
+    }
+  }
 
   return (
     <>
@@ -94,6 +107,24 @@ export default function Navbar() {
           <span className="broadcast-icon">📢</span>
           <span className="broadcast-msg">{broadcast.message || broadcast.text || (typeof broadcast === "string" ? broadcast : "")}</span>
           <button className="broadcast-dismiss" onClick={() => dismissBroadcast(broadcast.id)}>✕</button>
+                    {isSuperAdmin && (
+            <button 
+              onClick={() => handleDeleteBroadcast(broadcast.id)}
+              style={{
+                background: "#ef4444",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "6px",
+                padding: "2px 8px",
+                fontSize: "12px",
+                marginLeft: "8px",
+                cursor: "pointer",
+                fontWeight: "bold"
+              }}
+            >
+              Delete
+            </button>
+          )}
         </div>
       )}
 
