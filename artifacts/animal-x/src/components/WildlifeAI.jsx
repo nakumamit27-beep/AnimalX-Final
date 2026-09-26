@@ -10,11 +10,11 @@ const KB = [
   { p: /^(hi|hello|hey|helo|hii|howdy|sup|yo)\b/i, a: "👋 Hey there! I'm your **Wildlife AI** 🦁\n\nI can answer questions about any animal, app features, national parks, zoos, conservation, or wildlife science. What would you like to know?" },
 
   // App version & info
-  { p: /version|app.*version|what.*version/i, a: `ℹ️ **WildSphere ${APP_VERSION}**\n\nWildlife social media platform with:\n• 1,213+ animals & natural wonders\n• TikTok-style wildlife Reels\n• 300+ zoos on interactive map\n• Live animal GPS tracking\n• 200+ wildlife creators\n• AI chatbot (that's me!)\n\nAll features are **100% FREE** — no premium required!` },
+  { p: /version|app.*version|what.*version/i, a: `ℹ️ **WildSphere ${APP_VERSION}**\n\nWildlife social media platform with:\n• 1,213+ animals & natural wonders\n• TikTok-style wildlife Reels\n• Real zoo locations on an interactive map\n• Optional public Movebank research tracks\n• Wildlife creators and community features\n• Offline rule-based assistant (that's me!)\n\nAll features are **100% FREE** — no premium required!` },
   { p: /about.*app|what is animal x|what.*app/i, a: `🐾 **About WildSphere ${APP_VERSION}**\n\nWildSphere is a professional wildlife social media app — like Instagram + TikTok, but 100% focused on wildlife.\n\n• 1,213+ animals with quizzes & abilities\n• Wildlife Reels (TikTok-style)\n• Zoo & wildlife map\n• Creator profiles & community\n• AI chatbot assistance\n\n📧 Contact: wildlifeanimalfight@gmail.com` },
 
   // Upload Reel
-  { p: /upload.*reel|reel.*upload|post.*video|how.*reel|video.*upload/i, a: "📹 **Upload a Wildlife Reel:**\n1. Tap **🎬 Reels** in the bottom nav\n2. Tap **➕ Upload** (top right)\n3. **Step 1:** Enter title, description, hashtags, category\n4. Tap **Next: Upload Video →**\n5. **Step 2:** Select your video (max 200 MB)\n6. Tap **Review →**\n7. **Step 3:** Confirm details → tap **🚀 Post Reel**\n\n🤖 AI moderation checks content — only wildlife is allowed.\n⚠️ 3 violations = 30-day upload ban." },
+  { p: /upload.*reel|reel.*upload|post.*video|how.*reel|video.*upload/i, a: "📹 **Upload a Wildlife Reel:**\n1. Tap **🎬 Reels** in the bottom nav\n2. Tap **➕ Upload** (top right)\n3. **Step 1:** Enter title, description, hashtags, category\n4. Tap **Next: Upload Video →**\n5. **Step 2:** Select your video (max 200 MB)\n6. Tap **Review →**\n7. **Step 3:** Confirm details → tap **🚀 Post Reel**\n\nFree local checks review wildlife wording, explicit text, copyright references, filenames, and thumbnails. Pixel-level animal recognition is not performed.\n⚠️ 3 violations = 30-day upload ban." },
 
   // Like / double tap
   { p: /like|heart|double.*tap|tap.*twice/i, a: "❤️ **Liking Reels:**\n• Tap the **❤️** button on the right side of any reel\n• **Double-tap** anywhere on the reel for a quick like (heart burst animation!)\n• Like counts sync instantly to Firebase\n• Tap again to **unlike**" },
@@ -26,7 +26,7 @@ const KB = [
   { p: /search.*user|find.*user|find.*creator|user.*search|discover/i, a: "🔍 **Find Creators:**\n1. Tap the **👥 icon** in the top bar\n2. Type @username, display name, or country\n3. Filter by category (Mammals, Birds, Aquatic…)\n4. Sort by most followers or most reels\n5. Tap any profile card to open their full profile" },
 
   // Map
-  { p: /map|zoo.*map|gps|tracking|live.*track/i, a: "🗺️ **Map Features:**\n• **Zoo Layer 🏛️** — 300+ real zoos with ratings & Google Maps links\n• **Live Tracking 🦁** — 50+ GPS-tracked wild animals (lion, elephant, whale…)\n• **Migration Layer 🦋** — seasonal wildlife migration routes\n• **My Location 📍** — animated blue dot for your GPS position\n• Search by animal name, zoo, or country\n• Toggle each layer on/off independently" },
+  { p: /map|zoo.*map|gps|tracking|live.*track/i, a: "🗺️ **Map Features:**\n• **Zoo Layer 🏛️** — real zoo locations with ratings & Google Maps links\n• **Research Migration Layer 🦋** — optional public Movebank study observations, when configured and available\n• **My Location 📍** — your browser’s GPS position\n• Search by animal name, zoo, or country\n• Toggle each layer on/off independently\n\nMovebank data is historical research data, not live tracking. No fabricated animal records or routes are shown." },
 
   // Travel
   { p: /travel|uber|ola|lyft|bolt|grab|flight|skyscanner|booking/i, a: "✈️ **Travel Section:**\n🚗 Ride apps: Uber, Ola, Lyft, Bolt, Grab\n✈️ Flights: Skyscanner, Google Flights, Kayak\n🛩️ Private aviation: VistaJet\n\nAll links deep-link to the apps on your device or open in browser." },
@@ -77,7 +77,7 @@ const KB = [
   { p: /fastest|speed.*animal|quickest/i, a: "🏃 **Speed Records:**\n🐆 Fastest land: Cheetah (112 km/h)\n🦅 Fastest dive: Peregrine Falcon (389 km/h!)\n🐟 Fastest fish: Sailfish (110 km/h)\n🐬 Fastest marine mammal: Orca (55 km/h)\n🦘 Fastest sustained: Pronghorn (90 km/h over 6 km)\n🦋 Monarch Butterfly migrates 4,800 km non-stop" },
   { p: /smartest|most.*intelligent|intelligent.*animal/i, a: "🧠 **Most Intelligent Animals:**\n🐒 Chimpanzees — closest DNA to humans (98.7%), use tools\n🐬 Dolphins — signature whistles (names), mirror self-recognition\n🐘 Elephants — mourn dead, remember faces for decades\n🐙 Octopus — can open jars, solve puzzles, change color\n🐦 Crow — makes hooks from wire, plans for the future\n🐷 Pigs — smarter than dogs, learn complex tricks\n🦜 African Grey Parrot — vocabulary of 1,000+ words" },
   { p: /endangered|extinction|conservation|protect/i, a: "🌍 **Wildlife Conservation:**\n• 1 million+ species face extinction risk\n• Main threats: habitat loss, climate change, poaching\n\n**Critically Endangered:**\n🐆 Amur Leopard (<100 wild)\n🐬 Vaquita porpoise (~10 remaining!)\n🦏 Javan Rhino (<80 wild)\n\n**Success stories:**\n✅ Arabian Oryx — brought back from extinction\n✅ California Condor — 27 to 500+\n✅ Giant Panda — upgraded from Endangered to Vulnerable" },
-  { p: /migration|migrate|seasonal.*movement/i, a: "🦋 **Wildlife Migration Highlights:**\n🦬 Wildebeest: 3,000 km Serengeti circuit\n🐦 Arctic Tern: 70,000 km pole-to-pole each year!\n🦋 Monarch Butterfly: 4,800 km across North America\n🐋 Humpback Whale: 20,000 km tropical ↔ polar\n🐟 Pacific Salmon: swims upstream to birthplace to spawn\n🦌 Caribou: 5,000 km Arctic migration\n🐝 Monarch butterflies use Earth's magnetic field to navigate\n\nSee migration routes on the Map page!" },
+  { p: /migration|migrate|seasonal.*movement/i, a: "🦋 **Research Migration Layer:**\nWildSphere can display historical animal observations from one configured public Movebank study on the Map page.\n\nThe layer only appears when a public study ID is configured on the server and Movebank allows access. It is not live GPS, and no illustrative or fabricated routes are used.\n\nOpen Map → enable **Wildlife Migration** to see the study status and source link." },
   { p: /how.*many.*species|species.*count|animals.*earth|species.*earth/i, a: "🔬 **Species on Earth:**\n• Estimated total: 8.7 million species\n• Formally described: ~1.2 million\n• New discoveries: ~18,000 species/year\n• WildSphere includes: 1,213+ species & natural wonders\n• Most diverse biomes: Tropical rainforests & coral reels" },
 
   // ─── Specific Animals ───────────────────────────────────────────────
@@ -113,7 +113,7 @@ const KB = [
   { p: /national park|parks|wildlife.*reserve/i, a: "🏞️ **Top Wildlife Destinations:**\n🌍 Serengeti, Tanzania — Great Migration\n🏔️ Yellowstone, USA — wolves & geysers\n🌿 Amazon Rainforest, Brazil — 40,000+ plant species\n🦁 Kruger Park, South Africa — Big Five\n🦎 Galápagos, Ecuador — evolution in action\n🐯 Ranthambore, India — Bengal tigers\n🌊 Palau, Pacific — shark sanctuary\n\nSee 300+ real zoos on the 🗺️ Map page!" },
   { p: /zoo|zoos/i, a: "🏛️ **Zoos on WildSphere:**\nThe Map page shows **300+ real zoos** worldwide:\n• Official name, city, country\n• Rating & visitor info\n• 'Open in Maps' → Google Maps navigation\n• Filter by country or search by name\n\nTop global zoos: San Diego, Singapore, Chester, Taronga, Berlin, Prague" },
   { p: /reel|reels/i, a: "🎬 **Wildlife Reels:**\n• TikTok-style full-screen snap scroll\n• 1,000+ wildlife reels from 200+ creators\n• Double-tap anywhere to like ❤️\n• Right sidebar: like, comment, share, save\n• Filter by animal category\n• Upload your own wildlife video!" },
-  { p: /feature|what.*can|what.*do|capabilities/i, a: `🐾 **WildSphere ${APP_VERSION} — All Features:**\n• 🐾 1,213+ animals with quizzes & special abilities\n• 🎬 TikTok-style wildlife Reels\n• 🗺️ 300+ zoo map + live animal tracking\n• 🦋 Wildlife migration routes overlay\n• 👥 200+ creators to follow & connect with\n• 📸 Posts & 24-hour Stories\n• ✈️ Safari travel booking deep-links\n• 🦴 AI chatbot (that's me!)\n• 🔵 Blue tick verification\n• 🔍 Advanced creator search\n\nAll **100% FREE** — forever!` },
+  { p: /feature|what.*can|what.*do|capabilities/i, a: `🐾 **WildSphere ${APP_VERSION} — All Features:**\n• 🐾 1,213+ animals with quizzes & special abilities\n• 🎬 TikTok-style wildlife Reels\n• 🗺️ Real zoo map with optional public Movebank research data\n• 👥 Wildlife creators to follow & connect with\n• 📸 Posts & 24-hour Stories\n• ✈️ Safari travel booking deep-links\n• 🦴 Offline rule-based wildlife assistant (that's me!)\n• 🔵 Blue tick verification\n• 🔍 Advanced creator search\n\nAll **100% FREE** — forever!` },
 ];
 
 /* Suggested questions shown initially */
@@ -121,7 +121,7 @@ const SUGGESTED = [
   "Tell me about Lions 🦁",
   "How do I upload a reel?",
   "What's the fastest animal?",
-  "How does Live Tracking work?",
+  "How does the research migration layer work?",
   "Tell me about Polar Bears",
   "What is the Great Migration?",
   "How do I get a Blue Tick? 🔵",
@@ -164,7 +164,7 @@ function getAIAnswer(query) {
 
   if (/zoo|zoos/i.test(q)) return "🏛️ The **Map** page shows 300+ real zoos worldwide with names, ratings, and Google Maps links!";
   if (/reel/i.test(q)) return "🎬 The **Reels** page is a TikTok-style snap-scroll feed. Upload your own wildlife video with the ➕ button!";
-  if (/map/i.test(q)) return "🗺️ The **Map** page shows 300+ zoos + 50+ live-tracked animals + migration routes. Toggle layers and search by name!";
+  if (/map/i.test(q)) return "🗺️ The **Map** page shows real zoos and, when configured, a public Movebank research study. Toggle layers and search by name. Movebank observations are historical, not live tracking.";
 
   return null;
 }

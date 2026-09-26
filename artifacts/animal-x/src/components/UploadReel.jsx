@@ -3,48 +3,9 @@ import { collection, addDoc, serverTimestamp, doc, setDoc, increment, query, whe
 import { db } from "../utils/firebase";
 import { useAuth } from "../context/AuthContext";
 import { uploadToCloudinary } from "../utils/cloudinary";
+import { validateReelAssetName, validateReelMetadata, validateThumbnailDimensions } from "../utils/reelModeration";
 
 const CATEGORIES = ["Mammals", "Birds", "Aquatic", "Reptiles", "Small Creatures", "Trees", "Mountains", "Sea", "Desert"];
-
-const WILDLIFE_KEYWORDS = [
-  "animal", "lion", "tiger", "elephant", "eagle", "wolf", "dolphin", "whale", "shark", "cheetah",
-  "gorilla", "panda", "penguin", "crocodile", "leopard", "orca", "falcon", "bear", "fox", "lynx",
-  "wildlife", "nature", "wild", "jungle", "forest", "ocean", "reptile", "bird", "marine", "safari",
-  "savanna", "arctic", "mountain", "desert", "rainforest", "conservation", "habitat", "species",
-  "snake", "lizard", "parrot", "owl", "butterfly", "bee", "frog", "coral", "rhino", "hippo",
-  "giraffe", "zebra", "buffalo", "deer", "rabbit", "squirrel", "turtle", "fish", "crab", "jellyfish",
-  "migration", "ecosystem", "biodiversity", "endangered", "predator", "prey", "carnivore",
-  "herbivore", "mammal", "amphibian", "insect", "moss", "fern", "cactus", "swamp", "wetland",
-  "national park", "zoo", "sanctuary", "reserve", "savannah", "tundra", "taiga", "meadow"
-];
-
-const COPYRIGHT_KEYWORDS = [
-  "instagram", "instareel", "youtube", "tiktok", "natgeo", "discovery", "bbc earth", "watermark",
-  "downloaded", "screenrecord", "snaptik", "saveinsta", "copyright", "property of", "all rights reserved"
-];
-const SEXUAL_KEYWORDS = [
-  "sex", "sexy", "nude", "porn", "adult", "erotic", "nsfw", "hot girl", 
-  "cleavage", "lingerie", "boobs", "ass", "strip", "dating", "kiss", "kissing",
-  "bikini", "sensual", "horny", "lust", "seduce", "onlyfans"
-];
-
-function checkExplicitContent(title = "", desc = "", hashtags = "") {
-  const combined = `${title} ${desc} ${hashtags}`.toLowerCase();
-  return SEXUAL_KEYWORDS.some(kw => {
-    const regex = new RegExp(`\\b${kw}\\b`, "i");
-    return regex.test(combined);
-  });
-}
-
-function checkModeration(title, desc, hashtags) {
-  const text = `${title} ${desc} ${hashtags}`.toLowerCase();
-  return WILDLIFE_KEYWORDS.some(w => text.includes(w));
-}
-
-function checkCopyrightViolations(title, desc, hashtags, filename) {
-  const text = `${title} ${desc} ${hashtags} ${filename}`.toLowerCase();
-  return COPYRIGHT_KEYWORDS.some(k => text.includes(k));
-}
 
 async function getStrikeInfo(uid) {
   try {
@@ -105,9 +66,9 @@ export default function UploadReel({ onClose, onUploaded }) {
     if (f.size > 200 * 1024 * 1024) { setError("Video must be under 200 MB."); return; }
     if (!f.type.startsWith("video/")) { setError("Please select a video file."); return; }
     
-    const isPirated = checkCopyrightViolations(form.title, form.description, form.hashtags, f.name);
-    if (isPirated) {
-      setCopyrightError("⛔ Copyright Alert: External platform watermarks/downloads (YouTube/NatGeo/Instagram) detected. Please upload original footage.");
+    const assetValidation = validateReelAssetName(f.name);
+    if (!assetValidation.ok) {
+      setCopyrightError(`⛔ ${assetValidation.errors.join(" ")}`);
     } else {
       setCopyrightError(null);
     }
@@ -117,25 +78,45 @@ export default function UploadReel({ onClose, onUploaded }) {
     setError(null);
   }
 
+  async function handleThumbnailFile(event) {
+    const file = event.target.files?.[0] || null;
+    if (!file) {
+      setThumbnailFile(null);
+      return;
+    }
+    const validation = await validateThumbnailDimensions(file);
+    if (!validation.ok) {
+      setThumbnailFile(null);
+      setError(validation.errors.join(" "));
+      return;
+    }
+    setThumbnailFile(file);
+    setError(null);
+  }
+
   async function goNext() {
     setError(null);
     if (step === 1) {
-      if (!form.title.trim()) { setError("Title is required to continue."); return; }
-            // Explicit content check
-      if (checkExplicitContent(form.title, form.description, form.hashtags)) {
-        setErrorMessage("Sexual or explicit text is strictly prohibited on WildSphere.");
-        return;
-      }
-      
-      const isPirated = checkCopyrightViolations(form.title, form.description, form.hashtags, "");
-      if (isPirated) {
-        setCopyrightError("⛔ Copyright Restriction: Mentions of third-party TV channels (NatGeo/BBC) or watermarked content detected.");
-        return;
-      }
+      const metadataValidation = validateReelMetadata(form);
+      const explicitError = metadataValidation.errors.find((message) => message.includes("Explicit"));
+      const copyrightErrors = metadataValidation.errors.filter((message) => message.includes("third-party") || message.includes("copyright"));
+      const wildlifeError = metadataValidation.errors.find((message) => message.includes("wildlife"));
+      const otherErrors = metadataValidation.errors.filter((message) => message !== wildlifeError && !message.includes("Explicit") && !message.includes("third-party") && !message.includes("copyright"));
 
-      const isWildlife = checkModeration(form.title, form.description, form.hashtags);
-      if (!isWildlife) {
-        setWarning("⚠️ Your title and description don't contain recognisable wildlife content. WildSphere only allows wildlife, nature, and animal-related reels.");
+      if (explicitError) {
+        setErrorMessage(explicitError);
+        return;
+      }
+      if (copyrightErrors.length) {
+        setCopyrightError(`⛔ ${copyrightErrors.join(" ")}`);
+        return;
+      }
+      if (otherErrors.length) {
+        setError(otherErrors.join(" "));
+        return;
+      }
+      if (wildlifeError) {
+        setWarning(`⚠️ ${wildlifeError} WildSphere only allows wildlife, nature, and animal-related reels.`);
         return;
       }
       setWarning(null);
@@ -143,6 +124,13 @@ export default function UploadReel({ onClose, onUploaded }) {
     } else if (step === 2) {
       if (!videoFile) { setError("Please select a video file to continue."); return; }
       if (copyrightError) { setError("Please fix the copyright violation before proceeding."); return; }
+      if (thumbnailFile) {
+        const thumbnailValidation = await validateThumbnailDimensions(thumbnailFile);
+        if (!thumbnailValidation.ok) {
+          setError(thumbnailValidation.errors.join(" "));
+          return;
+        }
+      }
       setStep(3);
     }
   }
@@ -167,15 +155,22 @@ export default function UploadReel({ onClose, onUploaded }) {
     setErrorMessage("Please login first.");
     return;
   }
-        // Final NSFW Check before upload
-    if (checkExplicitContent(form.title, form.description, form.hashtags)) {
+    // Recheck free metadata rules immediately before the upload.
+    const metadataValidation = validateReelMetadata(form);
+    const explicitError = metadataValidation.errors.find((message) => message.includes("Explicit"));
+    const blockingErrors = metadataValidation.errors.filter((message) => !message.includes("wildlife") && message !== explicitError);
+    if (explicitError) {
       const strikeData = await addStrike(user.uid);
       setErrorMessage(
         strikeData.banned
-          ? "Account banned for 30 days due to explicit content violations."
-          : `Explicit content violation detected. Strike ${strikeData.strikes}/3 added.`
+          ? "Account banned for 30 days due to explicit content."
+          : `${explicitError} Strike ${strikeData.strikes}/3 added.`
       );
       setUploading(false);
+      return;
+    }
+    if (blockingErrors.length) {
+      setErrorMessage(blockingErrors.join(" "));
       return;
     }
 
@@ -393,7 +388,7 @@ export default function UploadReel({ onClose, onUploaded }) {
                   </div>
 
                   <div className="upload-ai-note">
-                    <strong>AI & Copyright Moderation Active</strong> — Wildlife content only. Automatic DMCA & Watermark Protection enabled.
+                    <strong>Free rule checks active</strong> — Wildlife wording, explicit text, copyright references, filenames, and thumbnail files are checked locally. Pixel-level animal recognition is not performed.
                   </div>
                 </div>
               )}
@@ -427,7 +422,7 @@ export default function UploadReel({ onClose, onUploaded }) {
                 <button className="upload-thumb-btn" onClick={() => thumbInputRef.current?.click()}>
                   {thumbnailFile ? thumbnailFile.name : "Choose thumbnail image"}
                 </button>
-                <input ref={thumbInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={e => setThumbnailFile(e.target.files?.[0] || null)} />
+                <input ref={thumbInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" style={{ display: "none" }} onChange={handleThumbnailFile} />
               </div>
             </div>
           )}
@@ -443,7 +438,7 @@ export default function UploadReel({ onClose, onUploaded }) {
                 {form.description && <div className="upload-review-desc">{form.description}</div>}
                 {form.hashtags && (
                   <div className="upload-review-tags">
-                    {String(form.hashtags).split(/[s,]+/).filter(Boolean).map(h => (
+                    {String(form.hashtags).split(/[,\s]+/).filter(Boolean).map(h => (
                       <span key={h} className="upload-review-tag">{h.startsWith("#") ? h : "#" + h}</span>
                     ))}
                   </div>

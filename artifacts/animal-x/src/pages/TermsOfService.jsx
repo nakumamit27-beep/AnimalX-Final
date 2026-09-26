@@ -40,7 +40,7 @@ export default function TermsOfService() {
               <li>Upload and share wildlife, nature, and animal-related content</li>
               <li>Follow other wildlife creators and like their content</li>
               <li>Comment respectfully on reels and posts</li>
-              <li>Use the Map to find zoos, track animals, and explore migration routes</li>
+              <li>Use the Map to find zoos and, when available, view historical research observations from a public Movebank study</li>
               <li>Run wildlife-related advertisements through our Ads platform</li>
               <li>Use the AI chatbot for wildlife information</li>
             </ul>

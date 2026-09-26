@@ -3,8 +3,9 @@ import { useLocation, Link } from "wouter";
 import {
   collection, query, orderBy, limit, where,
   onSnapshot, doc, updateDoc, increment, deleteDoc,
-  addDoc, serverTimestamp,getDoc
+  addDoc, serverTimestamp
 } from "firebase/firestore";
+import { Bookmark, Heart, MessageCircle, Send, Trash2, Volume2, VolumeX } from "lucide-react";
 import { db } from "../utils/firebase";
 import { useAuth } from "../context/AuthContext";
 import { useSocial } from "../context/SocialContext";
@@ -65,9 +66,9 @@ export default function Reels() {
         setActiveIdx(idx);
         const container = scrollRef.current;
         if (container) {
-          container.scrollTo({
-            top: idx * window.innerHeight,
+          container.querySelector(`[data-idx="${idx}"]`)?.scrollIntoView({
             behavior: "smooth",
+            block: "start",
           });
         }
       }
@@ -181,7 +182,7 @@ export default function Reels() {
     observerRef.current = obs;
 
     return () => obs.disconnect();
-  }, [feed.length, muted]);
+  }, [feed, muted]);
 
   const triggerHeart = useCallback((id) => {
     setHeartAnims(h => ({ ...h, [id]: true }));
@@ -300,18 +301,39 @@ const handleRealAdView = async (adId) => {
     const next = { ...savedReels, [reelId]: !savedReels[reelId] };
     if (!next[reelId]) delete next[reelId];
     setSavedReels(next);
-    localStorage.setItem("ax_saved_reels", JSON.stringify(next));
+    try { localStorage.setItem("ax_saved_reels", JSON.stringify(next)); } catch {}
   }
 
   async function handleShare(reel) {
-    const text = `${reel.title} WildSphere Wildlife\n#wildlifeapp`;
+    const reelId = reel?.id || reel?._id;
+    const title = reel?.title || "Wildlife reel";
+    const shareData = { title, text: `${title} · WildSphere Wildlife`, url: window.location.href };
+    let shared = false;
     if (navigator.share) {
-      try { await navigator.share({ title: reel.title, text, url: window.location.href }); return; } catch {}
+      try {
+        await navigator.share(shareData);
+        shared = true;
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+      }
     }
+    if (!shared) {
+      try {
+        await navigator.clipboard.writeText(shareData.url);
+        shared = true;
+        window.dispatchEvent(new CustomEvent("toast", { detail: "Link copied" }));
+      } catch {
+        return;
+      }
+    }
+    if (!reelId) return;
     try {
-      await navigator.clipboard.writeText(text);
-      alert("Link copied!");
-    } catch {}
+      await updateDoc(doc(db, reel?.isAd ? "advertisements" : "reels", reelId), {
+        shares: increment(1),
+      });
+    } catch (error) {
+      console.error("Share count update failed:", error);
+    }
   }
 
   function handleMediaError(reelId, idx) {
@@ -405,10 +427,20 @@ const handleRealAdView = async (adId) => {
                 <div style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
                   {(() => {
                     const mediaUrl = resolveMediaUrl(reel.isAd ? (reel.adVideoUrl || reel.videoUrl) : reel.videoUrl);
+                    const posterUrl = resolveMediaUrl(reel.thumbnailUrl);
                     const playable = mediaUrl && !failedMedia[reel.id];
+                    const shouldMountVideo = Math.abs(idx - activeIdx) <= 1;
+                    if (playable && !shouldMountVideo) {
+                      return posterUrl
+                        ? <img src={posterUrl} alt="" loading="lazy" className="reel-video-placeholder" />
+                        : <div className="reel-video-placeholder" aria-hidden="true" />;
+                    }
                     return playable ? (
                     <video
-                      ref={el => { if (el) videoRefs.current[idx] = el; }}
+                      ref={el => {
+                        if (el) videoRefs.current[idx] = el;
+                        else delete videoRefs.current[idx];
+                      }}
                       className="reel-video"
                       src={mediaUrl}
                       loop
@@ -418,7 +450,7 @@ const handleRealAdView = async (adId) => {
                       preload={isActive ? "auto" : "metadata"}
                       onError={() => handleMediaError(reel.id, idx)}
                       style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      poster={resolveMediaUrl(reel.thumbnailUrl)}
+                      poster={posterUrl}
                     />
                     ) : (
                       <div style={{ width: "100%", height: "100%", background: "#111827", color: "#cbd5e1", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 24 }}>
@@ -521,7 +553,7 @@ const handleRealAdView = async (adId) => {
 
                   {reel.hashtags && (
                     <div className="reel-hashtags">
-                      {String(reel.hashtags).split(/[s,]+/).filter(Boolean).slice(0, 4).map(h => (
+                      {String(reel.hashtags).split(/[,\s]+/).filter(Boolean).slice(0, 4).map(h => (
                         <span key={h} className="reel-hashtag">
                           {h.startsWith("#") ? h : "#" + h}
                         </span>
@@ -539,36 +571,71 @@ const handleRealAdView = async (adId) => {
 
                 <div className="reel-actions-right">
                   <div className="reel-action-col">
-                    <button className={`reel-action-btn like-btn ${liked ? "liked" : ""}`} onClick={e => { e.stopPropagation(); handleLike(reel); }}>
-                      <span className="reel-action-icon">{liked ? "❤️" : "🤍"}</span>
+                    <button
+                      className={`reel-action-btn like-btn ${liked ? "liked" : ""}`}
+                      onClick={e => { e.stopPropagation(); handleLike(reel); }}
+                      aria-label={liked ? "Unlike reel" : "Like reel"}
+                      aria-pressed={liked}
+                      title={liked ? "Unlike" : "Like"}
+                    >
+                      <Heart className="reel-action-icon" fill={liked ? "currentColor" : "none"} />
                       <span className="reel-action-count">{fmt(likes)}</span>
                     </button>
 
-                    <button className="reel-action-btn" onClick={e => { e.stopPropagation(); setCommentsReel(reel); }}>
-                      <span className="reel-action-icon">💬</span>
+                    <button
+                      className="reel-action-btn"
+                      onClick={e => { e.stopPropagation(); setCommentsReel(reel); }}
+                      aria-label="Open comments"
+                      title="Comment"
+                    >
+                      <MessageCircle className="reel-action-icon" />
                       <span className="reel-action-count">{fmt(reel.comments || 0)}</span>
                     </button>
 
-                    <button className="reel-action-btn" onClick={e => { e.stopPropagation(); handleShare(reel); }}>
-                      <span className="reel-action-icon">✈️</span>
+                    <button
+                      className="reel-action-btn"
+                      onClick={e => { e.stopPropagation(); handleShare(reel); }}
+                      aria-label="Share reel"
+                      title="Share"
+                    >
+                      <Send className="reel-action-icon" />
                       <span className="reel-action-count">{fmt(reel.shares || 0)}</span>
                     </button>
 
-                    <button className={`reel-action-btn ${saved ? "saved" : ""}`} onClick={e => { e.stopPropagation(); handleSave(reel.id); }}>
-                      <span className="reel-action-icon">{saved ? "🔖" : "📑"}</span>
+                    <button
+                      className={`reel-action-btn ${saved ? "saved" : ""}`}
+                      onClick={e => { e.stopPropagation(); handleSave(reel.id); }}
+                      aria-label={saved ? "Remove saved reel" : "Save reel"}
+                      aria-pressed={saved}
+                      title={saved ? "Remove saved reel" : "Save"}
+                    >
+                      <Bookmark className="reel-action-icon" fill={saved ? "currentColor" : "none"} />
                       <span className="reel-action-count">Save</span>
                     </button>
 
                     {resolveMediaUrl(reel.isAd ? (reel.adVideoUrl || reel.videoUrl) : reel.videoUrl) && (
-                      <button className="reel-action-btn" onClick={e => { e.stopPropagation(); setMuted(m => !m); }}>
-                        <span className="reel-action-icon">{muted ? "🔇" : "🔊"}</span>
+                      <button
+                        className="reel-action-btn"
+                        onClick={e => { e.stopPropagation(); setMuted(m => !m); }}
+                        aria-label={muted ? "Unmute reel" : "Mute reel"}
+                        aria-pressed={!muted}
+                        title={muted ? "Unmute" : "Mute"}
+                      >
+                        {muted
+                          ? <VolumeX className="reel-action-icon" />
+                          : <Volume2 className="reel-action-icon" />}
                         <span className="reel-action-count">{muted ? "Muted" : "Sound"}</span>
                       </button>
                     )}
 
                     {(isOwn || isAdmin) && (
-                      <button className="reel-action-btn danger-btn" onClick={e => { e.stopPropagation(); handleDeleteReel(reel); }}>
-                        <span className="reel-action-icon">🗑️</span>
+                      <button
+                        className="reel-action-btn danger-btn"
+                        onClick={e => { e.stopPropagation(); handleDeleteReel(reel); }}
+                        aria-label="Delete reel"
+                        title="Delete"
+                      >
+                        <Trash2 className="reel-action-icon" />
                         <span className="reel-action-count">Delete</span>
                       </button>
                     )}
