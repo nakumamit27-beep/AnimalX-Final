@@ -418,7 +418,7 @@ export default function Map() {
         <div className="zoo-list">
           <h3>Zoo locations ({filteredZoos.length})</h3>
           <div className="zoo-grid">
-            {filteredZoos.slice(0, 80).map((zoo) => (
+            {filteredZoos.map((zoo) => (
               <div
                 key={`${zoo.name}-${zoo.lat}-${zoo.lng}`}
                 className="zoo-card zoo-card-clickable"
@@ -440,7 +440,6 @@ export default function Map() {
               </div>
             ))}
           </div>
-          {filteredZoos.length > 80 && <p className="more-zoos">Showing 80 of {filteredZoos.length}; narrow the search to find a location.</p>}
         </div>
       )}
       {showZoos && filteredZoos.length === 0 && <p className="more-zoos">No zoo locations match this search.</p>}

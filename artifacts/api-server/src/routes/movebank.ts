@@ -7,6 +7,19 @@ const MAX_CSV_ROWS = 120_000;
 const MAX_TRACKS = 250;
 const MAX_POINTS_PER_TRACK = 80;
 const CACHE_MS = 5 * 60 * 1000;
+const PUBLIC_REPOSITORY_STUDIES: Record<string, {
+  name: string;
+  url: string;
+  eventUrl: string;
+}> = {
+  // Public Movebank Data Repository package. Its README identifies this
+  // package as Movebank Study ID 171287018 and the GPS CSV is CC0.
+  "171287018": {
+    name: "HawkWatch International Golden Eagles",
+    url: "https://datarepository.movebank.org/entities/datapackage/aca486d6-3d99-4aeb-9d23-2bb61d28a7eb",
+    eventUrl: "https://datarepository.movebank.org/server/api/core/bitstreams/ca217eac-da73-4ac4-ab11-37bb25624ac2/content",
+  },
+};
 
 type TrackPoint = { lat: number; lng: number; timestamp: string };
 type Track = {
@@ -115,44 +128,71 @@ async function fetchStudy(): Promise<CachedStudy["data"]> {
     throw error;
   }
 
-  const query = new URLSearchParams({ entity_type: "event", study_id: studyId });
-  const username = process.env.MOVEBANK_USERNAME?.trim();
-  const password = process.env.MOVEBANK_PASSWORD;
-  const headers: Record<string, string> = { Accept: "text/csv" };
-  if (username && password) {
-    headers.Authorization = `Basic ${Buffer.from(`${username}:${password}`).toString("base64")}`;
+  const publicStudy = PUBLIC_REPOSITORY_STUDIES[studyId];
+  let csv: string;
+  if (publicStudy) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25_000);
+    try {
+      const response = await fetch(publicStudy.eventUrl, {
+        headers: { Accept: "text/csv" },
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        const error = new Error(`The public Movebank repository returned HTTP ${response.status}.`);
+        (error as Error & { code?: string }).code = "movebank_upstream_error";
+        throw error;
+      }
+      csv = await readBoundedResponse(response);
+    } catch (cause) {
+      const error = new Error(cause instanceof Error && cause.name === "AbortError"
+        ? "Movebank request timed out."
+        : cause instanceof Error ? cause.message : "Could not connect to Movebank.");
+      (error as Error & { code?: string }).code = (cause as Error & { code?: string })?.code || "movebank_unreachable";
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+  } else {
+    const query = new URLSearchParams({ entity_type: "event", study_id: studyId });
+    const username = process.env.MOVEBANK_USERNAME?.trim();
+    const password = process.env.MOVEBANK_PASSWORD;
+    const headers: Record<string, string> = { Accept: "text/csv" };
+    if (username && password) {
+      headers.Authorization = `Basic ${Buffer.from(`${username}:${password}`).toString("base64")}`;
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25_000);
+    let response: globalThis.Response;
+    try {
+      response = await fetch(`${MOVEbank_BASE_URL}?${query.toString()}`, {
+        headers,
+        signal: controller.signal,
+      });
+    } catch (cause) {
+      const error = new Error(cause instanceof Error && cause.name === "AbortError"
+        ? "Movebank request timed out."
+        : "Could not connect to Movebank.");
+      (error as Error & { code?: string }).code = "movebank_unreachable";
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    if (response.status === 401 || response.status === 403) {
+      const error = new Error("Movebank rejected access. A free Movebank account may need to accept this study's terms.");
+      (error as Error & { code?: string }).code = "movebank_auth_required";
+      throw error;
+    }
+    if (!response.ok) {
+      const error = new Error(`Movebank returned HTTP ${response.status}.`);
+      (error as Error & { code?: string }).code = "movebank_upstream_error";
+      throw error;
+    }
+    csv = await readBoundedResponse(response);
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25_000);
-  let response: globalThis.Response;
-  try {
-    response = await fetch(`${MOVEbank_BASE_URL}?${query.toString()}`, {
-      headers,
-      signal: controller.signal,
-    });
-  } catch (cause) {
-    const error = new Error(cause instanceof Error && cause.name === "AbortError"
-      ? "Movebank request timed out."
-      : "Could not connect to Movebank.");
-    (error as Error & { code?: string }).code = "movebank_unreachable";
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-  }
-
-  if (response.status === 401 || response.status === 403) {
-    const error = new Error("Movebank rejected access. A free Movebank account may need to accept this study's terms.");
-    (error as Error & { code?: string }).code = "movebank_auth_required";
-    throw error;
-  }
-  if (!response.ok) {
-    const error = new Error(`Movebank returned HTTP ${response.status}.`);
-    (error as Error & { code?: string }).code = "movebank_upstream_error";
-    throw error;
-  }
-
-  const csv = await readBoundedResponse(response);
   if (/^\s*</.test(csv)) {
     const error = new Error(/license terms/i.test(csv)
       ? "This study requires its Movebank license terms to be accepted first."
@@ -224,8 +264,8 @@ async function fetchStudy(): Promise<CachedStudy["data"]> {
   return {
     study: {
       id: studyId,
-      name: process.env.MOVEBANK_STUDY_NAME?.trim() || `Movebank study ${studyId}`,
-      url: `https://www.movebank.org/cms/webapp?gwt_fragment=page=studies,path=study${studyId}`,
+      name: process.env.MOVEBANK_STUDY_NAME?.trim() || publicStudy?.name || `Movebank study ${studyId}`,
+      url: publicStudy?.url || `https://www.movebank.org/cms/webapp?gwt_fragment=page=studies,path=study${studyId}`,
     },
     tracks,
     fetchedAt: new Date().toISOString(),
