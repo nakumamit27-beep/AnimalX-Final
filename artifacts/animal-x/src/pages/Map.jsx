@@ -31,6 +31,23 @@ const migrationPointIcon = L.divIcon({
   iconSize: [22, 22],
   iconAnchor: [11, 11],
 });
+function getAnimalMeta(speciesName = "") {
+  const s = (speciesName || "").toLowerCase();
+  if (s.includes("morus bassanus") || s.includes("gannet")) return { name: "Northern Gannet", emoji: "🪶" };
+  if (s.includes("spheniscus humboldti") || s.includes("penguin")) return { name: "Humboldt Penguin", emoji: "🐧" };
+  if (s.includes("leptonycteris") || s.includes("bat")) return { name: "Mexican Long-nosed Bat", emoji: "🦇" };
+  if (s.includes("falco") || s.includes("kestrel")) return { name: "Common Kestrel", emoji: "🦅" };
+  if (s.includes("tapirus") || s.includes("tapir")) return { name: "South American Tapir", emoji: "🦛" };
+  if (s.includes("caracal")) return { name: "Caracal", emoji: "🐱" };
+  if (s.includes("mobula") || s.includes("manta")) return { name: "Reef Manta Ray", emoji: "🐟" };
+  if (s.includes("nyctereutes") || s.includes("raccoon dog")) return { name: "Raccoon Dog", emoji: "🦝" };
+  if (s.includes("canis lupus") || s.includes("wolf")) return { name: "Gray Wolf", emoji: "🐺" };
+  if (s.includes("aquila") || s.includes("eagle")) return { name: "Golden Eagle", emoji: "🦅" };
+  if (s.includes("pelecanus") || s.includes("pelican")) return { name: "Brown Pelican", emoji: "🦆" };
+  if (s.includes("sus scrofa") || s.includes("pig")) return { name: "Wild Pig", emoji: "🐗" };
+  if (s.includes("procyon") || s.includes("raccoon")) return { name: "Raccoon", emoji: "🦝" };
+  return { name: speciesName || "Tracked Animal", emoji: "🐾" };
+}
 
 function makeClusterIcon(count) {
   return L.divIcon({
@@ -118,9 +135,17 @@ function ClusteredMarkers({ records, kind, openInGoogleMaps }) {
             <div className="map-popup-leaflet">
               <strong>{members.length} {kind === "zoo" ? "zoos" : "tracked animals"}</strong>
               <div className="map-cluster-popup-list">
-                {members.slice(0, 8).map((member) => (
-                  <div key={member.id}>{member.name}{member.species ? ` · ${member.species}` : ""}</div>
-                ))}
+                {members.slice(0, 8).map((member) => {
+  const meta = getAnimalMeta(member.species);
+  return (
+    <div key={member.id} style={{ display: "flex", alignItems: "center", gap: "6px", margin: "4px 0" }}>
+      <span>{meta.emoji}</span>
+      <span>
+        <strong>{meta.name}</strong> <small style={{ color: "#777" }}>({member.name || member.id})</small>
+      </span>
+    </div>
+  );
+})}
                 {members.length > 8 && <div>+{members.length - 8} more</div>}
               </div>
               <span>Zoom in to view individual locations.</span>
@@ -146,8 +171,12 @@ function ClusteredMarkers({ records, kind, openInGoogleMaps }) {
         ) : (
           <Popup>
             <div className="map-popup-leaflet">
-              <div style={{ fontWeight: 800, fontSize: "0.95rem" }}>{members[0].name}</div>
-              <div style={{ fontStyle: "italic", fontSize: "0.76rem", color: "#666" }}>{members[0].species}</div>
+              <div style={{ fontWeight: 800, fontSize: "0.95rem" }}>
+  {getAnimalMeta(members[0].species).emoji} {getAnimalMeta(members[0].species).name}
+</div>
+<div style={{ fontStyle: "italic", fontSize: "0.78rem", color: "#666" }}>
+  {members[0].species} • ID: {members[0].name || members[0].id}
+</div>
               <div style={{ fontSize: "0.78rem", color: "#555", marginTop: 4 }}>
                 Research location · {members[0].lastSeen ? new Date(members[0].lastSeen).toLocaleString() : "time not provided"}
               </div>
@@ -315,14 +344,17 @@ export default function Map() {
             <strong>Wildlife Migration</strong>
             {movebankStatus === "loading" && <span>Loading public research tracks…</span>}
             {movebankStatus === "ready" && movebankData && (
-              <>
-                <span>{movebankData.study.name} · {filteredTracks.length} animals</span>
-                <span className="movebank-note">
-                  Historical research observations, not live GPS. Data use is subject to the study owner’s terms.
-                </span>
-                <a href={movebankData.study.url} target="_blank" rel="noreferrer">View Movebank study</a>
-              </>
-            )}
+    <>
+        <span>{movebankData?.study?.name}</span>
+        {filteredTracks.length} animals
+        <span className="movebank-note">
+            Historical research observations, not live GPS. Data use is subject to the study owner's terms.
+        </span>
+        {movebankData?.study?.url && (
+            <a href={movebankData.study.url} target="_blank" rel="noreferrer">View Movebank study</a>
+        )}
+    </>
+)}
             {movebankStatus === "error" && (
               <span className="movebank-error-text">
                 {movebankError?.code === "study_not_configured"
