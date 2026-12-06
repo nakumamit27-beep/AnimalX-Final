@@ -51,6 +51,9 @@ function getAnimalMeta(speciesName = "") {
   if (s.includes("pelecanus") || s.includes("pelican")) return { name: "Brown Pelican", emoji: "🦢" };
   if (s.includes("procyon") || s.includes("raccoon")) return { name: "Raccoon", emoji: "🦝" };
   return { name: speciesName || "Tracked Animal", emoji: "🐾" };
+    if (s.includes("acinonyx") || s.includes("cheetah")) return { name: "Cheetah", emoji: "🐆" };
+  if (s.includes("ursus") || s.includes("bear")) return { name: "Brown / Black Bear", emoji: "🐻" };
+  if (s.includes("equus") || s.includes("zebra")) return { name: "Zebra", emoji: "🦓" };
 }
 
 function makeClusterIcon(count) {
