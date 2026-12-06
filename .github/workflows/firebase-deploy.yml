@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+  schedule:
+    - cron: '0 */6 * * *'
   workflow_dispatch:
 
 jobs:
@@ -47,6 +49,13 @@ jobs:
           else
             pnpm run build
           fi
+
+      - name: Fetch Live Movebank Wildlife Tracks (Last 180 Days)
+        env:
+          MOVEBANK_USERNAME: ${{ secrets.MOVEBANK_USERNAME }}
+          MOVEBANK_PASSWORD: ${{ secrets.MOVEBANK_PASSWORD }}
+          MOVEBANK_STUDY_IDS: ${{ secrets.MOVEBANK_STUDY_IDS }}
+        run: node scripts/fetch-movebank.mjs
 
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
