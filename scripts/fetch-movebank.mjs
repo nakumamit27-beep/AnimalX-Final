@@ -103,6 +103,31 @@ const STUDY_METADATA = {
     species: "Ciconia ciconia",
     eventUrl: "https://datarepository.movebank.org/server/api/core/bitstreams/ea",
   },
+      "36994467": {
+    name: "Cheetah (South Africa - Luke Hunter)",
+    species: "Acinonyx jubatus",
+    eventUrl: "",
+  },
+  "1260885163": {
+    name: "Cheetah (Pilanesberg National Park)",
+    species: "Acinonyx jubatus",
+    eventUrl: "",
+  },
+  "178979729": {
+    name: "Latham Alberta Wolves",
+    species: "Canis lupus",
+    eventUrl: "",
+  },
+  "1574786": {
+    name: "Brown & Black Bear (Alaska)",
+    species: "Ursus arctos",
+    eventUrl: "",
+  },
+  "80475": {
+    name: "Zebras of Laikipia-Samburu (Kenya)",
+    species: "Equus grevyi",
+    eventUrl: "",
+  },
 };
 
 function parseCsv(text) {
