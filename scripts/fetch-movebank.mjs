@@ -7,57 +7,100 @@ const MAX_TRACKS_PER_STUDY = 60;
 const MAX_POINTS_PER_TRACK = 60;
 const RANGE_DAYS = 180;
 
-const PUBLIC_REPOSITORY_STUDIES = {
+const STUDY_METADATA = {
+  "3791354435": {
+    name: "African Lion (Central Kalahari)",
+    species: "Panthera leo",
+    eventUrl: "",
+  },
+  "2765563865": {
+    name: "Bornean Orangutan (Tuanan)",
+    species: "Pongo pygmaeus",
+    eventUrl: "",
+  },
+  "2804019066": {
+    name: "Sulphur-crested Cockatoo",
+    species: "Cacatua galerita",
+    eventUrl: "",
+  },
+  "7359354918": {
+    name: "Gorongosa Herbivores & Antelopes",
+    species: "Tragelaphus / Loxodonta",
+    eventUrl: "",
+  },
+  "17629305": {
+    name: "Leopards, Vervets & Baboons (Laikipia)",
+    species: "Panthera pardus / Papio anubis",
+    eventUrl: "",
+  },
+  "605129389": {
+    name: "African Elephants (Etosha NP)",
+    species: "Loxodonta africana",
+    eventUrl: "",
+  },
   "171287018": {
     name: "HawkWatch International Golden Eagles",
+    species: "Aquila chrysaetos",
     eventUrl: "https://datarepository.movebank.org/server/api/core/bitstreams/ca217eac-da73-4ac4-ab11-370025624ac2/content",
   },
   "272204692": {
     name: "Brown Pelican South Atlantic Bight",
+    species: "Pelecanus occidentalis",
     eventUrl: "https://datarepository.movebank.org/server/api/core/bitstreams/57089cf8-c39e-4172-af34-b80a61c30f72/content",
   },
   "8078209155": {
-    name: "Pre-laying movements of Scopoli's Shearwaters",
+    name: "Scopoli's Shearwaters",
+    species: "Calonectris diomedea",
     eventUrl: "https://datarepository.movebank.org/server/api/core/bitstreams/57089cf8-c39e-4172-af34-b80a61c30f72/content",
   },
   "2386983697": {
-    name: "Wolves, Stahler, Yellowstone National Park",
+    name: "Yellowstone Wolves (Stahler)",
+    species: "Canis lupus",
     eventUrl: "https://datarepository.movebank.org/server/api/core/bitstreams/4640a4f0-4fb3-4415-b0ea-3101050236cb/content",
   },
   "552493955": {
     name: "UCSB Urban Raccoon Project",
+    species: "Procyon lotor",
     eventUrl: "https://datarepository.movebank.org/server/api/core/bitstreams/2b9ffcb-8a17-4a8e-bd1a-ea71ba045271/content",
   },
   "3371230531": {
-    name: "Spatio-temporal overlap between purse seine fisheries",
+    name: "Seabirds & Fisheries Overlap",
+    species: "Morus / Seabird",
     eventUrl: "https://datarepository.movebank.org/server/api/core/bitstreams/ac3dc0f1-0c0e-4877-9165-c50479964920/content",
   },
   "6084755920": {
-    name: "Mexican long-nosed bats foraging movements",
+    name: "Mexican Long-nosed Bats",
+    species: "Leptonycteris nivalis",
     eventUrl: "https://datarepository.movebank.org/server/api/core/bitstreams/853abf7-3c96-40c6-acfb-c7ac47df8814/content",
   },
   "4474483266": {
-    name: "Migration routes of the Common Kestrel",
+    name: "Common Kestrel Migration",
+    species: "Falco tinnunculus",
     eventUrl: "https://datarepository.movebank.org/server/api/core/bitstreams/7db3d1af-b52c-4508-bc16-f1e7cb64201b/content",
   },
   "6518132327": {
-    name: "Tapirus terrestris home range study",
+    name: "Lowland Tapir (Tapirus terrestris)",
+    species: "Tapirus terrestris",
     eventUrl: "https://datarepository.movebank.org/server/api/core/bitstreams/859190eb-d391-4407-b309-e6f07ca9f9ee/content",
   },
   "1832666571": {
-    name: "Caracal movement ecology in Cape Town",
+    name: "Caracal Ecology (Cape Town)",
+    species: "Caracal caracal",
     eventUrl: "https://datarepository.movebank.org/server/api/core/bitstreams/eec6ce04-3369-4841-8b1b-b02354782319/content",
   },
   "4834784047": {
-    name: "Satellite-tracked horizontal movements",
+    name: "Satellite-tracked Wildlife",
+    species: "Tracked Wildlife",
     eventUrl: "https://datarepository.movebank.org/server/api/core/bitstreams/81e5b94c-2928-4257-952d-b5c6c5ecf817/content",
   },
   "2058220058": {
-    name: "Northern gannet Bass Rock tracking",
+    name: "Northern Gannet (Bass Rock)",
+    species: "Morus bassanus",
     eventUrl: "https://datarepository.movebank.org/server/api/core/bitstreams/59bf8029-bd61-4b59-8bd7-fa38c71cf186/content",
   },
   "212096177": {
     name: "LifeTrack White Stork Oberschwaben",
+    species: "Ciconia ciconia",
     eventUrl: "https://datarepository.movebank.org/server/api/core/bitstreams/ea",
   },
 };
@@ -120,7 +163,7 @@ function samplePoints(points) {
   return out;
 }
 
-function extractTracksFromCsv(csv, studyId, fallbackSpecies = "Wildlife Track") {
+function extractTracksFromCsv(csv, studyId, meta = {}) {
   const rows = parseCsv(csv);
   if (rows.length < 2) return [];
 
@@ -142,16 +185,18 @@ function extractTracksFromCsv(csv, studyId, fallbackSpecies = "Wildlife Track") 
     if (lat === 0 && lng === 0) continue;
 
     const animalName = idIdx >= 0 ? (r[idIdx] || "").trim() : "";
-    const species = spIdx >= 0 ? (r[spIdx] || "").trim() : "";
+    const csvSpecies = spIdx >= 0 ? (r[spIdx] || "").trim() : "";
+    const species = csvSpecies || meta.species || "Wildlife Track";
     const timestamp = tsIdx >= 0 ? (r[tsIdx] || "").trim() : "";
     const key = `${studyId}-${species}-${animalName || "track"}`;
 
     if (!byAnimal.has(key)) {
       byAnimal.set(key, {
         id: key,
-        name: animalName || species || `Animal #${studyId}`,
-        species: species || fallbackSpecies,
+        name: animalName ? `${animalName}` : `${meta.name || species} #${byAnimal.size + 1}`,
+        species,
         studyId,
+        studyName: meta.name || `Movebank Study #${studyId}`,
         points: [],
         lastSeen: "",
       });
@@ -214,8 +259,6 @@ async function fetchLiveStudyCsv(studyId, authHeader) {
     if (res.ok && res.text && !res.text.trim().startsWith("<") && res.text.includes(",")) {
       const lines = res.text.trim().split(/\r?\n/);
       if (lines.length > 1) return res.text;
-    } else {
-      console.log(`  [Debug ${studyId}] HTTP ${res.status}: ${res.text.slice(0, 140).replace(/\s+/g, " ")}`);
     }
   }
   return null;
@@ -224,23 +267,21 @@ async function fetchLiveStudyCsv(studyId, authHeader) {
 async function main() {
   const user = (process.env.MOVEBANK_USERNAME || "").trim();
   const pass = (process.env.MOVEBANK_PASSWORD || "").trim();
-  console.log(`Movebank Auth configured: ${Boolean(user && pass)} (user: ${user || "none"})`);
   const authHeader = user && pass ? `Basic ${Buffer.from(`${user}:${pass}`).toString("base64")}` : null;
 
   const rawIds =
     process.env.MOVEBANK_STUDY_IDS ||
-    "3791354435,2765563865,2804019066,7359354918,17629305,605129389,171287018,272204692,8078209155,2386983697,552493955,3371230531,6084755920,4474483266,6518132327,1832666571,4834784047,2058220058,212096177";
+    Object.keys(STUDY_METADATA).join(",");
 
   const studyIds = [...new Set(rawIds.split(",").map((s) => s.trim()).filter(Boolean))];
   const allTracks = [];
 
   for (const studyId of studyIds) {
-    console.log(`Fetching Movebank study ${studyId}...`);
-    const pub = PUBLIC_REPOSITORY_STUDIES[studyId];
+    const meta = STUDY_METADATA[studyId] || {};
     let csv = null;
 
-    if (pub?.eventUrl) {
-      const pubRes = await fetchRaw(pub.eventUrl, { Accept: "text/csv", "User-Agent": "WildSphere-Tracker/1.0" });
+    if (meta.eventUrl) {
+      const pubRes = await fetchRaw(meta.eventUrl, { Accept: "text/csv", "User-Agent": "WildSphere-Tracker/1.0" });
       if (pubRes.ok && pubRes.text && !pubRes.text.trim().startsWith("<") && pubRes.text.includes(",")) {
         csv = pubRes.text;
       }
@@ -250,13 +291,10 @@ async function main() {
       csv = await fetchLiveStudyCsv(studyId, authHeader);
     }
 
-    if (!csv) {
-      console.log(`  -> Skipped study: ${studyId}`);
-      continue;
-    }
+    if (!csv) continue;
 
-    const tracks = extractTracksFromCsv(csv, studyId, pub?.name || "Wildlife Track");
-    console.log(`  -> Loaded ${tracks.length} animals from study ${studyId}`);
+    const tracks = extractTracksFromCsv(csv, studyId, meta);
+    console.log(`Loaded ${tracks.length} animals from study ${studyId}`);
     allTracks.push(...tracks);
   }
 
