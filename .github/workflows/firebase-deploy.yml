@@ -30,7 +30,11 @@ jobs:
           if [ -f "artifacts/animal-x/package.json" ]; then
             pnpm --filter ./artifacts/animal-x build
             rm -rf dist
-            cp -r artifacts/animal-x/dist dist
+            if [ -d "artifacts/animal-x/dist/public" ]; then
+              cp -r artifacts/animal-x/dist/public dist
+            else
+              cp -r artifacts/animal-x/dist dist
+            fi
           else
             pnpm run build
           fi
