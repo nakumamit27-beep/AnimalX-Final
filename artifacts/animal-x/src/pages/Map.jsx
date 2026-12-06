@@ -118,7 +118,15 @@ function ClusteredMarkers({ records, kind, openInGoogleMaps }) {
     const { members } = cluster;
     const point = [cluster.lat, cluster.lng];
     const isCluster = members.length > 1;
-    const icon = isCluster ? makeClusterIcon(members.length) : kind === "zoo" ? zooIcon : migrationPointIcon;
+    const metaForIcon = getAnimalMeta(members[0]?.species);
+const singleAnimalIcon = L.divIcon({
+  className: "zoo-emoji-marker",
+  html: `<div style="width:34px;height:34px;border-radius:50%;background:#ffffff;border:2.5px solid #10b981;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 3px 8px rgba(0,0,0,0.35);cursor:pointer;">${metaForIcon.emoji}</div>`,
+  iconSize: [34, 34],
+  iconAnchor: [17, 17],
+  popupAnchor: [0, -18],
+});
+const icon = isCluster ? makeClusterIcon(members.length) : kind === "zoo" ? zooIcon : singleAnimalIcon;
     const clusterKey = members.map((member) => member.id).join("|");
     const zoomIntoCluster = () => {
       if (isCluster) {
@@ -174,24 +182,49 @@ function ClusteredMarkers({ records, kind, openInGoogleMaps }) {
           </Popup>
         ) : (
           <Popup>
-  <div className="map-popup-leaflet" style={{ minWidth: "180px", color: "#111" }}>
-    <div style={{ fontWeight: 800, fontSize: "0.95rem", marginBottom: "2px" }}>
-      {getAnimalMeta(members[0].species).emoji} {members[0].name || getAnimalMeta(members[0].species).name}
+  <div className="map-popup-leaflet" style={{ minWidth: "200px", color: "#111", textAlign: "left" }}>
+    <div style={{ textAlign: "center", fontSize: "2rem", lineHeight: 1.1, marginBottom: "4px" }}>
+      {getAnimalMeta(members[0].species).emoji}
     </div>
-    <div style={{ fontStyle: "italic", fontSize: "0.8rem", color: "#444" }}>
+    <div style={{ fontWeight: 800, fontSize: "1rem", color: "#111" }}>
+      {members[0].name || getAnimalMeta(members[0].species).name}
+    </div>
+    <div style={{ fontStyle: "italic", fontSize: "0.8rem", color: "#555", marginBottom: "6px" }}>
       {members[0].species}
     </div>
     {members[0].studyName && (
-      <div style={{ fontSize: "0.75rem", color: "#0f766e", fontWeight: 600, marginTop: "3px" }}>
-        Study: {members[0].studyName}
+      <div style={{ fontSize: "0.75rem", color: "#0f766e", fontWeight: 600, marginBottom: "4px" }}>
+        📍 {members[0].studyName}
       </div>
     )}
-    <div style={{ fontSize: "0.75rem", color: "#555", marginTop: "4px" }}>
-      Last seen: {members[0].lastSeen ? new Date(members[0].lastSeen).toLocaleDateString() : "Historical"}
+    <div style={{ fontSize: "0.75rem", color: "#444", marginBottom: "3px" }}>
+      🕒 Last seen: {members[0].lastSeen ? new Date(members[0].lastSeen).toLocaleDateString() : "Historical"}
     </div>
-    <div style={{ fontSize: "0.72rem", color: "#666", marginTop: "2px" }}>
-      {members[0].points?.length || 0} GPS track points · ID #{members[0].studyId}
+    <div style={{ fontSize: "0.72rem", color: "#666", marginBottom: "8px" }}>
+      📌 {members[0].lat?.toFixed(3)}, {members[0].lng?.toFixed(3)} · {members[0].points?.length || 0} pts
     </div>
+    <button
+      onClick={() =>
+        openInGoogleMaps(
+          members[0].lat,
+          members[0].lng,
+          members[0].name || getAnimalMeta(members[0].species).name
+        )
+      }
+      style={{
+        width: "100%",
+        padding: "6px 10px",
+        background: "#16a34a",
+        color: "#fff",
+        border: "none",
+        borderRadius: "8px",
+        fontWeight: 700,
+        fontSize: "0.78rem",
+        cursor: "pointer",
+      }}
+    >
+      📍 View in Maps
+    </button>
   </div>
 </Popup>
         )}
