@@ -33,18 +33,22 @@ const migrationPointIcon = L.divIcon({
 });
 function getAnimalMeta(speciesName = "") {
   const s = (speciesName || "").toLowerCase();
-  if (s.includes("morus bassanus") || s.includes("gannet")) return { name: "Northern Gannet", emoji: "🪶" };
-  if (s.includes("spheniscus humboldti") || s.includes("penguin")) return { name: "Humboldt Penguin", emoji: "🐧" };
+  if (s.includes("panthera leo") || s.includes("lion")) return { name: "African Lion", emoji: "🦁" };
+  if (s.includes("panthera pardus") || s.includes("leopard")) return { name: "Leopard", emoji: "🐆" };
+  if (s.includes("loxodonta") || s.includes("elephant")) return { name: "African Elephant", emoji: "🐘" };
+  if (s.includes("pongo") || s.includes("orangutan")) return { name: "Bornean Orangutan", emoji: "🦧" };
+  if (s.includes("cacatua") || s.includes("cockatoo")) return { name: "Sulphur-crested Cockatoo", emoji: "🦜" };
+  if (s.includes("tragelaphus") || s.includes("antelope")) return { name: "Spiral-horned Antelope", emoji: "🦌" };
+  if (s.includes("ciconia") || s.includes("stork")) return { name: "White Stork", emoji: "🕊️" };
+  if (s.includes("morus bassanus") || s.includes("gannet")) return { name: "Northern Gannet", emoji: "🕊️" };
+  if (s.includes("spheniscus") || s.includes("penguin")) return { name: "Penguin", emoji: "🐧" };
   if (s.includes("leptonycteris") || s.includes("bat")) return { name: "Mexican Long-nosed Bat", emoji: "🦇" };
   if (s.includes("falco") || s.includes("kestrel")) return { name: "Common Kestrel", emoji: "🦅" };
-  if (s.includes("tapirus") || s.includes("tapir")) return { name: "South American Tapir", emoji: "🦛" };
-  if (s.includes("caracal")) return { name: "Caracal", emoji: "🐱" };
-  if (s.includes("mobula") || s.includes("manta")) return { name: "Reef Manta Ray", emoji: "🐟" };
-  if (s.includes("nyctereutes") || s.includes("raccoon dog")) return { name: "Raccoon Dog", emoji: "🦝" };
+  if (s.includes("tapirus") || s.includes("tapir")) return { name: "Lowland Tapir", emoji: "🐗" };
+  if (s.includes("caracal")) return { name: "Caracal", emoji: "🐈" };
   if (s.includes("canis lupus") || s.includes("wolf")) return { name: "Gray Wolf", emoji: "🐺" };
   if (s.includes("aquila") || s.includes("eagle")) return { name: "Golden Eagle", emoji: "🦅" };
-  if (s.includes("pelecanus") || s.includes("pelican")) return { name: "Brown Pelican", emoji: "🦆" };
-  if (s.includes("sus scrofa") || s.includes("pig")) return { name: "Wild Pig", emoji: "🐗" };
+  if (s.includes("pelecanus") || s.includes("pelican")) return { name: "Brown Pelican", emoji: "🦢" };
   if (s.includes("procyon") || s.includes("raccoon")) return { name: "Raccoon", emoji: "🦝" };
   return { name: speciesName || "Tracked Animal", emoji: "🐾" };
 }
@@ -170,21 +174,26 @@ function ClusteredMarkers({ records, kind, openInGoogleMaps }) {
           </Popup>
         ) : (
           <Popup>
-            <div className="map-popup-leaflet">
-              <div style={{ fontWeight: 800, fontSize: "0.95rem" }}>
-  {getAnimalMeta(members[0].species).emoji} {getAnimalMeta(members[0].species).name}
-</div>
-<div style={{ fontStyle: "italic", fontSize: "0.78rem", color: "#666" }}>
-  {members[0].species} • ID: {members[0].name || members[0].id}
-</div>
-              <div style={{ fontSize: "0.78rem", color: "#555", marginTop: 4 }}>
-                Research location · {members[0].lastSeen ? new Date(members[0].lastSeen).toLocaleString() : "time not provided"}
-              </div>
-              <div style={{ fontSize: "0.72rem", color: "#777", marginTop: 4 }}>
-                {members[0].points.length} sampled track locations
-              </div>
-            </div>
-          </Popup>
+  <div className="map-popup-leaflet" style={{ minWidth: "180px", color: "#111" }}>
+    <div style={{ fontWeight: 800, fontSize: "0.95rem", marginBottom: "2px" }}>
+      {getAnimalMeta(members[0].species).emoji} {members[0].name || getAnimalMeta(members[0].species).name}
+    </div>
+    <div style={{ fontStyle: "italic", fontSize: "0.8rem", color: "#444" }}>
+      {members[0].species}
+    </div>
+    {members[0].studyName && (
+      <div style={{ fontSize: "0.75rem", color: "#0f766e", fontWeight: 600, marginTop: "3px" }}>
+        Study: {members[0].studyName}
+      </div>
+    )}
+    <div style={{ fontSize: "0.75rem", color: "#555", marginTop: "4px" }}>
+      Last seen: {members[0].lastSeen ? new Date(members[0].lastSeen).toLocaleDateString() : "Historical"}
+    </div>
+    <div style={{ fontSize: "0.72rem", color: "#666", marginTop: "2px" }}>
+      {members[0].points?.length || 0} GPS track points · ID #{members[0].studyId}
+    </div>
+  </div>
+</Popup>
         )}
       </Marker>
     );
