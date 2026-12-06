@@ -25,6 +25,15 @@ jobs:
           cache: 'pnpm'
 
       - name: Install Dependencies and Build App
+        env:
+          VITE_FIREBASE_API_KEY: "AIzaSyB3RzIRvL0xGtminZ3RMDxKHyA6eMtgWN4"
+          VITE_FIREBASE_AUTH_DOMAIN: "happy-fd1bc.firebaseapp.com"
+          VITE_FIREBASE_DATABASE_URL: "https://happy-fd1bc-default-rtdb.firebaseio.com"
+          VITE_FIREBASE_PROJECT_ID: "happy-fd1bc"
+          VITE_FIREBASE_STORAGE_BUCKET: "happy-fd1bc.firebasestorage.app"
+          VITE_FIREBASE_MESSAGING_SENDER_ID: "426245078000"
+          VITE_FIREBASE_APP_ID: "1:426245078000:web:b9b414666487f0d085bb35"
+          VITE_FIREBASE_MEASUREMENT_ID: "G-97YMN1H0Z7"
         run: |
           pnpm install --no-frozen-lockfile
           if [ -f "artifacts/animal-x/package.json" ]; then
